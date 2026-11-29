@@ -21,14 +21,21 @@ def bridge(crm, lose_first=False):
 
     def handle(request):
         nonlocal lost
-        response = crm.request(request.method, str(request.url), content=request.content, headers=dict(request.headers))
+        response = crm.request(
+            request.method, str(request.url), content=request.content, headers=dict(request.headers)
+        )
         if request.method == "POST" and lose_first and not lost:
             lost = True
             raise httpx.ReadTimeout("Response lost after CRM commit", request=request)
         return httpx.Response(response.status_code, content=response.content, headers=response.headers)
 
-    return Tools(httpx.Client(base_url="http://testserver", headers={"Authorization": "Bearer test-crm"},
-                              transport=httpx.MockTransport(handle)))
+    return Tools(
+        httpx.Client(
+            base_url="http://testserver",
+            headers={"Authorization": "Bearer test-crm"},
+            transport=httpx.MockTransport(handle),
+        )
+    )
 
 
 def start(text=TEXT):
@@ -44,7 +51,7 @@ def test_timeout_after_commit_replays_without_duplicate(crm, database):
         run_once(tools, backoff=0)
     result = state.session(identity)
     assert result["state"] == "completed"
-    create, = [action for action in result["actions"] if action["tool"] == "create_request"]
+    (create,) = [action for action in result["actions"] if action["tool"] == "create_request"]
     assert create["attempts"] == 2
     assert [call["outcome"] for call in create["calls"]] == ["error", "success"]
     with database.connect() as connection:
@@ -60,9 +67,24 @@ def test_operator_approval_is_enforced(crm, database):
     assert not run_once(tools)
     with TestClient(create_app(DemoExtractor())) as client:
         url = f"/sessions/{identity}/approval"
-        assert client.post(url, json={"approved": True}, headers={"Authorization": "Bearer test-user"}).status_code == 401
-        assert client.post(url, json={"approved": True}, headers={"Authorization": "Bearer test-operator"}).status_code == 200
-        assert client.post(url, json={"approved": True}, headers={"Authorization": "Bearer test-operator"}).status_code == 409
+        assert (
+            client.post(
+                url, json={"approved": True}, headers={"Authorization": "Bearer test-user"}
+            ).status_code
+            == 401
+        )
+        assert (
+            client.post(
+                url, json={"approved": True}, headers={"Authorization": "Bearer test-operator"}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(
+                url, json={"approved": True}, headers={"Authorization": "Bearer test-operator"}
+            ).status_code
+            == 409
+        )
     run_once(tools)
     run_once(tools)
     assert state.session(identity)["state"] == "completed"
@@ -105,7 +127,9 @@ def test_expired_lease_fences_stale_worker(database):
     first = jobs.claim(30)
     assert jobs.claim() is None
     with database.connect() as connection:
-        connection.execute("UPDATE actions SET lease_until=now()-interval '1 second' WHERE id=%s", (first["id"],))
+        connection.execute(
+            "UPDATE actions SET lease_until=now()-interval '1 second' WHERE id=%s", (first["id"],)
+        )
     second = jobs.claim()
     assert first["id"] == second["id"]
     assert first["lease_token"] != second["lease_token"]
@@ -152,3 +176,9 @@ def test_concurrent_turns_do_not_overwrite_each_other(database):
     result = state.session(identity)
     assert len(result["actions"]) == 1
     assert len([message for message in result["messages"] if message["role"] == "user"]) == 1
+
+
+def test_turn_order_uses_database_sequence(database):
+    identity = state.new_session()["id"]
+    result = state.submit(identity, Message(id=uuid4(), text="Не работает печать накладной"), DemoExtractor())
+    assert [message["role"] for message in result["messages"]] == ["assistant", "user", "assistant"]

@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE TABLE IF NOT EXISTS messages (
     id uuid PRIMARY KEY,
+    sequence bigint GENERATED ALWAYS AS IDENTITY UNIQUE,
     session_id uuid NOT NULL REFERENCES sessions(id),
     role text NOT NULL,
     text text NOT NULL,

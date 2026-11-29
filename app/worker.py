@@ -34,8 +34,9 @@ def main():
     parser = argparse.ArgumentParser(description="Resume durable CRM actions")
     parser.add_argument("--once", action="store_true")
     parser.add_argument("--lease-seconds", type=int, default=30)
-    parser.add_argument("--crash-session", type=UUID,
-                        help="Demo only: exit 86 after create_request for this session")
+    parser.add_argument(
+        "--crash-session", type=UUID, help="Demo only: exit 86 after create_request for this session"
+    )
     args = parser.parse_args()
     if args.lease_seconds < 1:
         parser.error("Lease must be positive")
