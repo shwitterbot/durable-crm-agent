@@ -10,8 +10,8 @@ from . import db, jobs
 from .tools import Tools
 
 
-def run_once(tools, lease_seconds=30, crash_session=None, backoff=None):
-    action = jobs.claim(lease_seconds)
+def run_once(tools, lease_seconds=30, crash_session=None, backoff=None, session_id=None):
+    action = jobs.claim(lease_seconds, session_id)
     if action is None:
         return False
     try:
@@ -33,9 +33,11 @@ def run_once(tools, lease_seconds=30, crash_session=None, backoff=None):
 def main():
     parser = argparse.ArgumentParser(description="Resume durable CRM actions")
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--session", type=UUID, help="Only process this session (isolated demos)")
     parser.add_argument("--lease-seconds", type=int, default=30)
-    parser.add_argument("--crash-session", type=UUID,
-                        help="Demo only: exit 86 after create_request for this session")
+    parser.add_argument(
+        "--crash-session", type=UUID, help="Demo only: exit 86 after create_request for this session"
+    )
     args = parser.parse_args()
     if args.lease_seconds < 1:
         parser.error("Lease must be positive")
@@ -43,7 +45,7 @@ def main():
     tools = Tools()
     try:
         while True:
-            worked = run_once(tools, args.lease_seconds, args.crash_session)
+            worked = run_once(tools, args.lease_seconds, args.crash_session, session_id=args.session)
             if args.once:
                 return
             if not worked:

@@ -21,7 +21,8 @@ class RequestStatus(BaseModel):
 class Tools:
     def __init__(self, client=None):
         self.client = client or httpx.Client(
-            base_url=os.environ["CRM_URL"], timeout=3,
+            base_url=os.environ["CRM_URL"],
+            timeout=3,
             headers={"Authorization": f"Bearer {os.environ['CRM_TOKEN']}"},
         )
 
@@ -34,8 +35,9 @@ class Tools:
             return Customer.model_validate(body).model_dump(mode="json") if body else None
         if name == "create_request":
             parsed = CreateRequest.model_validate(args)
-            response = self.client.post("/requests", json=parsed.model_dump(mode="json"),
-                                        headers={"Idempotency-Key": str(identity)})
+            response = self.client.post(
+                "/requests", json=parsed.model_dump(mode="json"), headers={"Idempotency-Key": str(identity)}
+            )
         elif name == "get_status":
             parsed = GetStatus.model_validate(args)
             response = self.client.get(f"/requests/{parsed.request_id}")

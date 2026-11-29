@@ -33,7 +33,9 @@ def create_app(model=None):
     @app.exception_handler(OpenAIError)
     @app.exception_handler(psycopg.Error)
     def unavailable(request, error):
-        return JSONResponse(status_code=503, content={"detail": "Backend unavailable. Retry with the same ID."})
+        return JSONResponse(
+            status_code=503, content={"detail": "Backend unavailable. Retry with the same ID."}
+        )
 
     @app.get("/", response_class=HTMLResponse)
     def home():

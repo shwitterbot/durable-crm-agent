@@ -3,8 +3,12 @@ from uuid import uuid4
 
 
 def payload():
-    return {"customer_id": "11111111-1111-1111-1111-111111111111",
-            "subject": "Ошибка печати", "description": "Не печатается накладная.", "priority": "normal"}
+    return {
+        "customer_id": "11111111-1111-1111-1111-111111111111",
+        "subject": "Ошибка печати",
+        "description": "Не печатается накладная.",
+        "priority": "normal",
+    }
 
 
 def test_concurrent_retries_create_one_request(crm, database):
@@ -15,8 +19,10 @@ def test_concurrent_retries_create_one_request(crm, database):
     assert len({response.json()["id"] for response in responses}) == 1
     with database.connect() as connection:
         assert connection.execute("SELECT count(*) AS n FROM requests").fetchone()["n"] == 1
-    assert crm.post("/requests", headers=headers,
-                    json={**payload(), "subject": "Другой запрос"}).status_code == 409
+    assert (
+        crm.post("/requests", headers=headers, json={**payload(), "subject": "Другой запрос"}).status_code
+        == 409
+    )
 
 
 def test_crm_auth_and_argument_validation(crm):
