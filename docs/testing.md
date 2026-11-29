@@ -46,3 +46,13 @@ does not inject failures. Only the worker is killed; CRM and PostgreSQL remain u
 
 OpenAI extraction is optional. Deterministic parser tests exercise demo mode.
 Live extraction quality must be measured separately with API credentials.
+
+## Verified browser and container run
+
+The full Docker Compose stack was exercised locally. The browser checks used
+the actual agent, worker and CRM containers with the demo extractor. They covered
+clarification, successful creation, restoring a saved session after reload,
+operator approval, a 390 px mobile viewport and JavaScript error collection.
+
+The captured initial workflow is shown in demo-ui.png. recovery-run.json records
+the independently executed process-death scenario under Docker Compose.

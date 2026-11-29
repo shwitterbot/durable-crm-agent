@@ -1,0 +1,22 @@
+{
+  "scenario": "process_death_after_crm_commit",
+  "session_id": "b0973278-f9c0-40cd-a422-b141fedc9286",
+  "worker_exit_code": 86,
+  "requests_before_restart": 1,
+  "requests_after_restart": 1,
+  "create_attempts": 2,
+  "final_state": "completed",
+  "request_id": "cafec951-d033-4e55-9401-424e6623fcc3",
+  "calls": [
+    {
+      "detail": "Outcome unknown; action may be retried with the same key",
+      "attempt": 1,
+      "outcome": "lease_expired"
+    },
+    {
+      "detail": null,
+      "attempt": 2,
+      "outcome": "success"
+    }
+  ]
+}
