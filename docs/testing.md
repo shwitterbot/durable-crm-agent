@@ -19,7 +19,7 @@ reports and also builds the Docker image.
 ## Real process-death test
 
 tests/test_process_crash.py starts a CRM HTTP subprocess, then runs
-scripts/crash_demo.py. The script:
+app/demo.py. The script:
 
 1. Saves a conversation and completes find_customer.
 2. Starts a worker with a crash hook scoped to the session.

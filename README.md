@@ -36,7 +36,7 @@ Run this with the demo stack up and no other pending conversations:
 
 ```sh
 docker compose stop worker
-docker compose run --rm worker python scripts/crash_demo.py
+docker compose run --rm worker python -m app.demo
 docker compose start worker
 ```
 

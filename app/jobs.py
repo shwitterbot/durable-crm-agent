@@ -22,12 +22,16 @@ def dead(connection, action):
 
 def claim(lease_seconds: int = 30, session_id=None) -> dict | None:
     with db.connect() as connection:
-        action = connection.execute("""
+        action = connection.execute(
+            """
             SELECT * FROM actions
-            WHERE (state='pending' AND available_at<=now())
-               OR (state='running' AND lease_until<now())
+            WHERE ((state='pending' AND available_at<=now())
+               OR (state='running' AND lease_until<now()))
+               AND (%s::uuid IS NULL OR session_id=%s)
             ORDER BY available_at,id FOR UPDATE SKIP LOCKED LIMIT 1
-        """).fetchone()
+        """,
+            (session_id, session_id),
+        ).fetchone()
         if action is None:
             return None
         if action["state"] == "running":

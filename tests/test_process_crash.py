@@ -36,7 +36,7 @@ def test_real_process_dies_after_remote_commit_and_recovers(database, tmp_path):
                 raise AssertionError((tmp_path / "crm.log").read_text())
             root = Path(__file__).resolve().parents[1]
             demo = subprocess.run(
-                [sys.executable, str(root / "scripts/crash_demo.py")],
+                [sys.executable, "-m", "app.demo"],
                 env=env,
                 capture_output=True,
                 text=True,
