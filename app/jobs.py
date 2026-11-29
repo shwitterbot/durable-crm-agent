@@ -20,7 +20,7 @@ def dead(connection, action):
     )
 
 
-def claim(lease_seconds: int = 30) -> dict | None:
+def claim(lease_seconds: int = 30, session_id=None) -> dict | None:
     with db.connect() as connection:
         action = connection.execute("""
             SELECT * FROM actions

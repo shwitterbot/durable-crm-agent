@@ -182,3 +182,10 @@ def test_turn_order_uses_database_sequence(database):
     identity = state.new_session()["id"]
     result = state.submit(identity, Message(id=uuid4(), text="Не работает печать накладной"), DemoExtractor())
     assert [message["role"] for message in result["messages"]] == ["assistant", "user", "assistant"]
+
+
+def test_demo_worker_can_target_one_session(database):
+    first, second = start(), start()
+    action = jobs.claim(session_id=second)
+    assert action["session_id"] == second
+    assert state.session(first)["actions"][0]["attempts"] == 0

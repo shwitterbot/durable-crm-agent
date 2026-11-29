@@ -18,7 +18,16 @@ def main():
     state.submit(
         identity, Message(id=uuid4(), text="Не работает печать накладной, anna@example.com"), DemoExtractor()
     )
-    command = [sys.executable, "-m", "app.worker", "--once", "--lease-seconds", "2"]
+    command = [
+        sys.executable,
+        "-m",
+        "app.worker",
+        "--once",
+        "--lease-seconds",
+        "2",
+        "--session",
+        str(identity),
+    ]
     subprocess.run(command, check=True)  # find_customer
     crashed = subprocess.run([*command, "--crash-session", str(identity)], check=False)
     if crashed.returncode != 86:
