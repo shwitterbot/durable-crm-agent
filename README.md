@@ -8,6 +8,8 @@ creates a request and reports its status.
 
 **FastAPI · PostgreSQL · validated tools · durable actions · crash recovery**
 
+![Intake conversation and execution journal](docs/demo-ui.png)
+
 ## Start the demo
 
 Requires Docker Compose. Demo mode works without an API key.
@@ -44,8 +46,19 @@ The script kills a real worker process after CRM saves the request and before
 the agent stores the result. After the lease expires it starts another process,
 repeats the same-key call and verifies one request in CRM.
 
-The terminal report includes the exit code, request counts before/after restart,
-create attempt count, final state and attempt outcomes.
+A [recorded Docker Compose run](docs/recovery-run.json) produced:
+
+```text
+worker exit code          86
+requests before restart    1
+requests after restart     1
+create attempts            2
+final state        completed
+```
+
+The first attempt is recorded as lease_expired with unknown outcome. The replay
+is recorded as success. This run used the deterministic demo extractor, real
+HTTP calls between containers and PostgreSQL 16.
 [Crash boundaries and concurrency design](docs/architecture.md)
 
 ## Tools and state
