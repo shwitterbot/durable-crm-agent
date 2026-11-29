@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intake · Агент заявок</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f3ee;color:#232a32;font:16px/1.6 system-ui,sans-serif}
+header{padding:20px 5vw;border-bottom:1px solid #d7d5cf;display:flex;justify-content:space-between;gap:16px}
+a{color:#734325}main{max-width:1160px;padding:40px 24px;margin:auto}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.2;letter-spacing:-1.7px;margin:0 0 18px}
+.intro{max-width:760px;color:#59616a}label{display:block;margin:12px 0 6px}
+input,textarea{font:inherit;padding:12px;width:100%;border:1px solid #92999a;border-radius:7px;background:#fff}
+textarea{min-height:112px;resize:vertical}button{font:inherit;border:0;background:#77432a;color:#fff;padding:11px 20px;border-radius:6px;cursor:pointer;margin-top:12px}
+button:disabled{opacity:.55;cursor:wait}button.secondary{background:#e5dfd5;color:#36322c}
+button:focus-visible,a:focus-visible{outline:3px solid #ba7c30;outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:38px;margin-top:32px}
+#messages p{white-space:pre-wrap;border-bottom:1px solid #deddd6;padding-bottom:18px;overflow-wrap:anywhere}
+small,.muted{color:#59616a}h2{font-size:20px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+#state{font-weight:600}#error{color:#9a3024}section,aside{min-width:0}
+#approval{border-top:1px solid #d7d5cf;margin-top:24px;padding-top:18px}
+@media(max-width:720px){.layout{grid-template-columns:1fr;gap:20px}main{padding-top:28px}header{flex-wrap:wrap}}
+</style>
+<header><strong>INTAKE / учебная CRM</strong><a href="/docs">Документация API</a></header>
+<main>
+<h1>От сообщения до заявки.</h1>
+<p class="intro">Опишите проблему, укажите email клиента. Агент проверит данные, найдёт клиента и создаст заявку. Срочные обращения согласует оператор.</p>
+<small>В демо доступны anna@example.com и ivan@example.com. Не вводите реальные персональные данные.</small>
+<label for="token">Токен демо-доступа</label><input id="token" type="password" autocomplete="off">
+<button id="new">Начать диалог</button><button id="restore" class="secondary" type="button">Восстановить диалог</button>
+<p id="error" role="alert"></p>
+<div class="layout">
+<section aria-label="Диалог"><div id="messages" aria-live="polite"></div>
+<form id="form"><label for="text">Сообщение</label><textarea id="text" maxlength="2000" required placeholder="Не работает печать накладной, anna@example.com"></textarea>
+<button id="send" disabled>Отправить</button></form>
+<div id="approval" hidden><strong>Ожидается решение оператора</strong>
+<label for="operator">Токен оператора</label><input id="operator" type="password" autocomplete="off">
+<button id="approve" type="button">Согласовать</button><button id="reject" class="secondary" type="button">Отклонить</button></div>
+</section>
+<aside aria-label="Состояние и инструменты">
+<h2>Исполнение</h2><p id="state" aria-live="polite">Диалог не начат</p><small id="session"></small>
+<h2>Собранные данные</h2><pre id="draft">—</pre>
+<h2>Журнал инструментов</h2><pre id="actions">—</pre>
+<button id="refresh" class="secondary" type="button">Обновить статус</button>
+</aside>
+</div>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+let identity=localStorage.getItem("intake-session"),timer=null,pending=null;
+const states={collecting:"Нужны данные",queued:"Обрабатываем",awaiting_approval:"Ждём согласования",completed:"Заявка подтверждена",needs_human:"Нужна проверка оператором",rejected:"Отклонено"};
+async function api(path,method="GET",body=null,operator=false){
+ const response=await fetch(path,{method,headers:{"Content-Type":"application/json","Authorization":"Bearer "+el(operator?"operator":"token").value},body:body?JSON.stringify(body):null});
+ if(!response.ok)throw new Error(response.status===401?"Проверьте токен доступа.":"Ошибка "+response.status+". Повторите запрос с теми же данными.");
+ return response.json();
+}
+function show(data){
+ identity=data.id;localStorage.setItem("intake-session",identity);el("session").textContent=identity;
+ el("state").textContent=states[data.state]||data.state;
+ el("draft").textContent=JSON.stringify(data.draft,null,2);
+ el("messages").replaceChildren(...data.messages.map(message=>{
+  const p=document.createElement("p");const label=document.createElement("strong");label.textContent=message.role==="user"?"Вы":"Агент";
+  p.append(label,document.createElement("br"),document.createTextNode(message.text));return p;
+ }));
+ el("actions").textContent=data.actions.map(action=>action.tool+" · "+action.state+"\n"+action.calls.map(call=>"  Попытка "+call.attempt+": "+call.outcome+(call.detail?" / "+call.detail:"")).join("\n")).join("\n\n")||"Действия ещё не запланированы.";
+ el("send").disabled=data.state!=="collecting";el("approval").hidden=data.state!=="awaiting_approval";
+ clearTimeout(timer);if(data.state==="queued")timer=setTimeout(refresh,1500);
+}
+async function refresh(){
+ if(!identity)return;
+ try{show(await api("/sessions/"+identity));el("error").textContent="";}
+ catch(error){el("error").textContent=error.message;}
+}
+el("new").onclick=async()=>{
+ try{show(await api("/sessions","POST"));pending=null;el("error").textContent="";}
+ catch(error){el("error").textContent=error.message;}
+};
+el("restore").onclick=refresh;el("refresh").onclick=refresh;
+el("form").onsubmit=async event=>{
+ event.preventDefault();if(!identity)return;
+ const text=el("text").value;
+ if(!pending||pending.text!==text)pending={id:crypto.randomUUID(),text};
+ el("send").disabled=true;
+ try{show(await api("/sessions/"+identity+"/messages","POST",pending));pending=null;el("text").value="";el("error").textContent="";}
+ catch(error){el("error").textContent=error.message;el("send").disabled=false;}
+};
+async function decide(approved){
+ try{show(await api("/sessions/"+identity+"/approval","POST",{approved},true));el("error").textContent="";}
+ catch(error){el("error").textContent=error.message;}
+}
+el("approve").onclick=()=>decide(true);el("reject").onclick=()=>decide(false);
+</script>
+</html>
